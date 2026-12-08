@@ -14,8 +14,8 @@ An offline school reviewer for **Windows** and **Android**. Import your quizzes 
 
 Get the latest build from [Releases](https://github.com/Dekubi/Offline-Reviewer-App/releases):
 
-- Windows: `Offline.Reviewer_<version>_x64-setup.exe`
-- Android: `Offline-Reviewer-<version>.apk` (debug-signed; allow "install unknown apps")
+- Windows: `Offline-Reviewer-<version>-windows-x64-setup.exe`
+- Android: `Offline-Reviewer-<version>-android.apk` (debug-signed; allow "install unknown apps")
 
 ## Build from source
 
