@@ -622,3 +622,10 @@ button {
   margin: 0;
   font-size: 18px;
 }
+
+.update-banner {
+  gap: 10px;
+  margin-bottom: 16px;
+  border-color: var(--accent);
+  flex-wrap: wrap;
+}

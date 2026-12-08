@@ -1,6 +1,6 @@
 [package]
 name = "offline-reviewer-app"
-version = "0.1.0"
+version = "0.1.1"
 description = "Offline School Reviewer with Smart Image Auto-Crop and PDF Importer"
 authors = ["Dekubi"]
 edition = "2021"
@@ -16,3 +16,4 @@ tauri-build = { version = "2", features = [] }
 tauri = { version = "2", features = [] }
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
+ureq = "2"

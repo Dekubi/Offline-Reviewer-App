@@ -22,6 +22,10 @@ export interface ReviewCard {
   choices: ChoiceOption[];
   answerText: string;
   answerImages: string[];
+  /** Worked solution (typed, pasted from Gemini, or AI-generated). */
+  solution?: string;
+  /** Whether the solution's final answer matches the highlighted key. */
+  solutionCheck?: 'match' | 'mismatch';
   sourceFile?: string;
   sourcePage?: number;
   bookmarked: boolean;

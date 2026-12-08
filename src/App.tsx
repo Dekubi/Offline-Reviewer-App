@@ -31,6 +31,8 @@ import { ImportView } from './components/ImportView';
 import { DeckDetailView } from './components/DeckDetailView';
 import { StudySession } from './components/StudySession';
 import { CardEditorModal } from './components/CardEditorModal';
+import { checkForUpdate, type UpdateInfo } from './lib/update';
+import { openExternal } from './lib/openExternal';
 
 type TabId = 'decks' | 'crop' | 'import';
 
@@ -52,6 +54,11 @@ export const App: React.FC = () => {
   const [newDeckName, setNewDeckName] = useState('');
   const [newDeckSubject, setNewDeckSubject] = useState('');
   const [toast, setToast] = useState<string | null>(null);
+
+  const [update, setUpdate] = useState<UpdateInfo | null>(null);
+  useEffect(() => {
+    checkForUpdate().then(setUpdate).catch(() => {}); // offline or rate-limited: just skip
+  }, []);
 
   const notify = useCallback((message: string) => {
     setToast(message);
@@ -223,6 +230,15 @@ export const App: React.FC = () => {
       </aside>
 
       <main className="main-area">
+        {update && (
+          <div className="card-panel row update-banner">
+            <span>Offline Reviewer {update.version} is available (you have {__APP_VERSION__}).</span>
+            <button className="btn btn-primary btn-sm" onClick={() => void openExternal(update.downloadUrl)}>
+              Download update
+            </button>
+            <button className="btn btn-sm" onClick={() => setUpdate(null)}>Later</button>
+          </div>
+        )}
         {activeStudy ? (
           <StudySession
             deck={activeStudy.deck}
@@ -253,6 +269,8 @@ export const App: React.FC = () => {
             deck={selectedDeck}
             cards={cardsByDeck.get(selectedDeck.id) ?? []}
             onBack={() => setSelectedDeckId(null)}
+            onSaveCard={handleSaveCard}
+            onNotify={notify}
             onChangeSubject={async (subject) => {
               await saveDeck({ ...selectedDeck, subject, updatedAt: Date.now() });
               await reloadData();

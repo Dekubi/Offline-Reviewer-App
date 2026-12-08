@@ -7,9 +7,11 @@ import {
   Eye,
   RotateCcw,
   Shuffle,
+  ExternalLink,
   XCircle,
   ZoomIn,
 } from 'lucide-react';
+import { askGeminiWeb } from '../lib/solver';
 import type { ChoiceOption, Deck, ReviewCard } from '../types';
 
 interface StudySessionProps {
@@ -386,6 +388,23 @@ export const StudySession: React.FC<StudySessionProps> = ({
                   />
                 ))}
               </div>
+            )}
+
+            {currentCard.solution ? (
+              <div style={{ marginTop: 14 }}>
+                <div className="field-label" style={{ color: 'var(--accent)' }}>
+                  Step-by-step Solution{' '}
+                  {currentCard.solutionCheck === 'match' && <span className="pill pill-green">✓ matches answer key</span>}
+                  {currentCard.solutionCheck === 'mismatch' && (
+                    <span className="pill" style={{ color: '#f59e0b' }}>⚠ disagrees with answer key, double-check</span>
+                  )}
+                </div>
+                <div style={{ whiteSpace: 'pre-wrap', lineHeight: 1.5, fontSize: 14 }}>{currentCard.solution}</div>
+              </div>
+            ) : (
+              <button className="btn btn-sm" style={{ marginTop: 12 }} onClick={() => askGeminiWeb(currentCard).catch(() => {})}>
+                <ExternalLink size={13} /> Ask Gemini for a solution (question copied)
+              </button>
             )}
           </div>
         )}

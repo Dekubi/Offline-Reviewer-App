@@ -8,6 +8,9 @@ An offline school reviewer for **Windows** and **Android**. Import your quizzes 
 - **Auto-crop images**: crops diagrams, matrices and formulas out of pages, or from your own photos, into cards.
 - **Per-subject decks**: decks are grouped by course (detected from the file name, editable). Quiz one deck or a whole subject at once.
 - **Study modes**: quiz with scoring, flashcards, shuffle, bookmarks, and per-card right/wrong stats.
+- **Solutions**: each card can hold a step-by-step solution. **Ask Gemini** copies the question and opens Gemini on the web (no login). Optional **Auto-solve / Solve all** uses Ollama on your PC or your own free Gemini API key, and checks each solution against the answer key.
+- **Share decks**: export one deck with its solutions; classmates import it on Windows or Android.
+- **Update check**: the app tells you when a new release is out.
 - **Backup**: export and import your decks as a `.reviewer.json` file.
 
 ## Download

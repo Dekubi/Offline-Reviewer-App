@@ -9,6 +9,8 @@ import {
   Upload,
 } from 'lucide-react';
 import { exportBackupBundle, importBackupBundle } from '../db/storage';
+import { downloadJson } from '../lib/download';
+import { SolverSettingsPanel } from './SolverSettingsPanel';
 import {
   importFilesOffline,
   type ImportedDeckResult,
@@ -60,16 +62,7 @@ export const ImportView: React.FC<ImportViewProps> = ({
   const handleExportBackup = async () => {
     try {
       const bundle = await exportBackupBundle();
-      const json = JSON.stringify(bundle);
-      const blob = new Blob([json], { type: 'application/json' });
-      const url = URL.createObjectURL(blob);
-      const a = document.createElement('a');
-      a.href = url;
-      a.download = `offline-reviewer-backup-${new Date().toISOString().slice(0, 10)}.reviewer.json`;
-      document.body.appendChild(a);
-      a.click();
-      a.remove();
-      URL.revokeObjectURL(url);
+      downloadJson(bundle, `offline-reviewer-backup-${new Date().toISOString().slice(0, 10)}.reviewer.json`);
       onNotify(`Exported ${bundle.decks.length} decks & ${bundle.cards.length} cards!`);
     } catch (err) {
       onNotify(`Export failed: ${err instanceof Error ? err.message : 'Unknown error'}`);
@@ -228,6 +221,8 @@ export const ImportView: React.FC<ImportViewProps> = ({
           />
         </div>
       </div>
+
+      <SolverSettingsPanel />
     </div>
   );
 };

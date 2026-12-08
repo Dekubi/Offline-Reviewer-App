@@ -1,7 +1,8 @@
 import React, { useState } from 'react';
-import { Check, Crop, Plus, Trash2, X } from 'lucide-react';
+import { Check, Crop, ExternalLink, Plus, Sparkles, Trash2, X } from 'lucide-react';
 import { makeId, type ChoiceOption, type CropTargetSlot, type ReviewCard } from '../types';
 import { ImageCropStudio } from './ImageCropStudio';
+import { askGeminiWeb, checkAgainstKey, loadSolverSettings, solveCard } from '../lib/solver';
 
 interface CardEditorModalProps {
   card: ReviewCard;
@@ -24,6 +25,30 @@ export const CardEditorModal: React.FC<CardEditorModalProps> = ({
   const [answerText, setAnswerText] = useState(card.answerText);
   const [answerImages, setAnswerImages] = useState<string[]>(card.answerImages);
   const [cropSlot, setCropSlot] = useState<CropTargetSlot | null>(null);
+  const [solution, setSolution] = useState(card.solution ?? '');
+  const [solving, setSolving] = useState(false);
+  const solverReady = loadSolverSettings().provider !== 'none';
+  const draft = (): ReviewCard => ({ ...card, questionText, questionImages, choices });
+
+  const handleAutoSolve = async () => {
+    setSolving(true);
+    try {
+      setSolution(await solveCard(draft(), loadSolverSettings()));
+    } catch (err) {
+      onNotify(`Solve failed: ${err instanceof Error ? err.message : String(err)}`);
+    } finally {
+      setSolving(false);
+    }
+  };
+
+  const handleAskGemini = async () => {
+    try {
+      await askGeminiWeb(draft());
+      onNotify('Question copied. Paste it into Gemini, then paste the solution here.');
+    } catch (err) {
+      onNotify(`Could not open Gemini: ${err instanceof Error ? err.message : String(err)}`);
+    }
+  };
 
   const handleAddChoice = () => {
     const label = CHOICE_LABELS[choices.length] ?? String(choices.length + 1);
@@ -57,6 +82,8 @@ export const CardEditorModal: React.FC<CardEditorModalProps> = ({
       choices,
       answerText: answerText.trim(),
       answerImages,
+      solution: solution.trim() || undefined,
+      solutionCheck: solution.trim() ? checkAgainstKey(draft(), solution) : undefined,
       updatedAt: Date.now(),
     });
     onClose();
@@ -248,6 +275,28 @@ export const CardEditorModal: React.FC<CardEditorModalProps> = ({
                   ))}
                 </div>
               )}
+            </div>
+
+            <div>
+              <div className="row" style={{ justifyContent: 'space-between', marginBottom: 6 }}>
+                <span className="field-label" style={{ margin: 0 }}>Step-by-step Solution</span>
+                <div className="row">
+                  <button type="button" className="btn btn-sm" onClick={() => void handleAskGemini()}>
+                    <ExternalLink size={14} /> Ask Gemini
+                  </button>
+                  {solverReady && (
+                    <button type="button" className="btn btn-sky btn-sm" disabled={solving} onClick={() => void handleAutoSolve()}>
+                      <Sparkles size={14} /> {solving ? 'Solving…' : 'Auto-solve'}
+                    </button>
+                  )}
+                </div>
+              </div>
+              <textarea
+                className="textarea"
+                value={solution}
+                onChange={(e) => setSolution(e.target.value)}
+                placeholder="Paste or write the worked solution. End with FINAL ANSWER: <letter> to check it against the key."
+              />
             </div>
 
             <div className="row" style={{ justifyContent: 'flex-end' }}>

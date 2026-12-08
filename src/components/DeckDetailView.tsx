@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from 'react';
+import React, { useMemo, useRef, useState } from 'react';
 import {
   ArrowLeft,
   Bookmark,
@@ -9,9 +9,14 @@ import {
   Play,
   Plus,
   Search,
+  Share2,
+  Sparkles,
   Trash2,
 } from 'lucide-react';
 import { createEmptyCard, type Deck, type ReviewCard } from '../types';
+import { exportBackupBundle } from '../db/storage';
+import { downloadJson } from '../lib/download';
+import { canSolve, checkAgainstKey, loadSolverSettings, solveCard } from '../lib/solver';
 
 interface DeckDetailViewProps {
   deck: Deck;
@@ -23,6 +28,8 @@ interface DeckDetailViewProps {
   onDeleteCard: (cardId: string) => Promise<void>;
   onToggleBookmark: (card: ReviewCard) => Promise<void>;
   onChangeSubject: (subject: string) => Promise<void>;
+  onSaveCard: (card: ReviewCard) => Promise<void>;
+  onNotify: (msg: string) => void;
 }
 
 type CardFilter = 'all' | 'images' | 'bookmarked' | 'missed' | 'mcq';
@@ -37,7 +44,42 @@ export const DeckDetailView: React.FC<DeckDetailViewProps> = ({
   onDeleteCard,
   onToggleBookmark,
   onChangeSubject,
+  onSaveCard,
+  onNotify,
 }) => {
+  const [solveProgress, setSolveProgress] = useState<string | null>(null);
+  const solverReady = loadSolverSettings().provider !== 'none';
+  const unsolved = cards.filter((c) => !c.solution && canSolve(c));
+  // Solve all runs for minutes; read the latest copy of each card so edits made meanwhile aren't overwritten.
+  const latestCards = useRef(cards);
+  latestCards.current = cards;
+
+  const handleSolveAll = async () => {
+    const settings = loadSolverSettings();
+    let done = 0;
+    try {
+      for (const card of unsolved) {
+        setSolveProgress(`Solving ${done + 1}/${unsolved.length}…`);
+        const solution = await solveCard(card, settings);
+        const latest = latestCards.current.find((c) => c.id === card.id);
+        if (!latest || latest.solution) continue;
+        await onSaveCard({ ...latest, solution, solutionCheck: checkAgainstKey(latest, solution), updatedAt: Date.now() });
+        done++;
+      }
+      onNotify(`Solved ${done} cards.`);
+    } catch (err) {
+      onNotify(`Stopped after ${done} cards: ${err instanceof Error ? err.message : String(err)}`);
+    } finally {
+      setSolveProgress(null);
+    }
+  };
+
+  const handleExportDeck = async () => {
+    const bundle = await exportBackupBundle([deck.id]);
+    downloadJson(bundle, `${deck.name.replace(/[^\w -]+/g, '').trim() || 'deck'}.reviewer.json`);
+    onNotify('Deck exported with its solutions. Classmates can import it from the Import tab.');
+  };
+
   const [query, setQuery] = useState('');
   const [filter, setFilter] = useState<CardFilter>('all');
 
@@ -122,6 +164,14 @@ export const DeckDetailView: React.FC<DeckDetailViewProps> = ({
             onClick={() => onEditCard(createEmptyCard(deck.id, cards.length + 1))}
           >
             <Plus size={15} /> New Card
+          </button>
+          {solverReady && (
+            <button className="btn btn-sky" disabled={Boolean(solveProgress) || unsolved.length === 0} onClick={() => void handleSolveAll()}>
+              <Sparkles size={15} /> {solveProgress ?? `Solve all (${unsolved.length})`}
+            </button>
+          )}
+          <button className="btn" onClick={() => void handleExportDeck()}>
+            <Share2 size={15} /> Export deck
           </button>
         </div>
       </div>
