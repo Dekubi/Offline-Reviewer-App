@@ -77,4 +77,43 @@ describe('quizParser', () => {
     expect(result.cards).toHaveLength(1);
     expect(result.cards[0].questionImages[0]).toBe('data:image/webp;base64,BLOCK1');
   });
+
+  it('marks no choice correct when more than one choice is highlighted', () => {
+    const page: ExtractedPage = {
+      pageNumber: 1,
+      width: 1000,
+      height: 1400,
+      lines: [
+        { text: '1. Synthetic question?', x0: 40, y0: 40, x1: 320, y1: 62, isHighlighted: false },
+        { text: 'a. one', x0: 60, y0: 70, x1: 120, y1: 90, isHighlighted: true },
+        { text: 'b. two', x0: 60, y0: 98, x1: 120, y1: 118, isHighlighted: true },
+        { text: 'c. three', x0: 60, y0: 126, x1: 120, y1: 146, isHighlighted: false },
+      ],
+    };
+    const result = parseExtractedPagesToCards([page], 'deck_multi', 'synthetic.pdf');
+    expect(result.cards[0].choices.some((c) => c.isCorrect)).toBe(false);
+  });
+
+  it('splits a next-question number glued to the last choice line', () => {
+    const line = (text: string, y0: number, isHighlighted = false) => ({ text, x0: 60, y0, x1: 300, y1: y0 + 20, isHighlighted });
+    const page: ExtractedPage = {
+      pageNumber: 1,
+      width: 1000,
+      height: 1400,
+      lines: [
+        line('1. First synthetic question?', 40),
+        line('a. alpha', 70),
+        line('b. beta 2.', 98, true),
+        line('Second synthetic question?', 126),
+        line('a. gamma', 154, true),
+        line('b. delta', 182),
+      ],
+    };
+    const { cards } = parseExtractedPagesToCards([page], 'deck_glued', 'synthetic.pdf');
+    expect(cards).toHaveLength(2);
+    expect(cards[0].choices.map((c) => c.text)).toEqual(['alpha', 'beta']);
+    expect(cards[0].choices.find((c) => c.isCorrect)?.label).toBe('B');
+    expect(cards[1].questionText).toContain('Second synthetic question');
+    expect(cards[1].choices.find((c) => c.isCorrect)?.label).toBe('A');
+  });
 });

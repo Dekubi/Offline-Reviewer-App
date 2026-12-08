@@ -76,6 +76,11 @@ function detectHighlightOnCanvas(
   let green = 0;
   let cyan = 0;
   let orange = 0;
+  // Same counts for the middle band only: a neighbouring line's highlight spills into the top/bottom
+  // edge of this box (line pitch < box height) but never reaches the middle of the text.
+  const mid = { yellow: 0, green: 0, cyan: 0, orange: 0, n: 0 };
+  const midLo = safe.height * 0.35;
+  const midHi = safe.height * 0.65;
 
   // Step by 2 pixels for fast sampling
   let sampled = 0;
@@ -86,16 +91,22 @@ function detectHighlightOnCanvas(
       const g = data[idx + 1];
       const b = data[idx + 2];
       sampled++;
+      const inMid = y >= midLo && y <= midHi;
+      if (inMid) mid.n++;
 
       // Classic yellow highlighter (#FFFF00 / #FFF59D / #FFEB3B)
       if (r > 205 && g > 195 && b < 145 && r - b > 75) {
         yellow++;
+        if (inMid) mid.yellow++;
       } else if (g > 185 && r < 185 && b < 185 && g - r > 35 && g - b > 25) {
         green++;
+        if (inMid) mid.green++;
       } else if (g > 195 && b > 205 && r < 175 && b - r > 50) {
         cyan++;
+        if (inMid) mid.cyan++;
       } else if (r > 215 && g > 130 && g < 210 && b < 120 && r - b > 100) {
         orange++;
+        if (inMid) mid.orange++;
       }
     }
   }
@@ -106,10 +117,12 @@ function detectHighlightOnCanvas(
   const ratioC = cyan / denom;
   const ratioO = orange / denom;
 
-  if (ratioY >= 0.14) return { isHighlighted: true, color: 'yellow' };
-  if (ratioG >= 0.16) return { isHighlighted: true, color: 'green' };
-  if (ratioC >= 0.16) return { isHighlighted: true, color: 'cyan' };
-  if (ratioO >= 0.16) return { isHighlighted: true, color: 'orange' };
+  // A real highlight is as dense in the middle band as overall; edge spill is not.
+  const midOk = (n: number, total: number) => n / Math.max(1, mid.n) >= 0.5 * (total / denom);
+  if (ratioY >= 0.14 && midOk(mid.yellow, yellow)) return { isHighlighted: true, color: 'yellow' };
+  if (ratioG >= 0.16 && midOk(mid.green, green)) return { isHighlighted: true, color: 'green' };
+  if (ratioC >= 0.16 && midOk(mid.cyan, cyan)) return { isHighlighted: true, color: 'cyan' };
+  if (ratioO >= 0.16 && midOk(mid.orange, orange)) return { isHighlighted: true, color: 'orange' };
   return { isHighlighted: false };
 }
 

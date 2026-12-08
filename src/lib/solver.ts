@@ -123,3 +123,13 @@ export async function askGeminiWeb(card: ReviewCard): Promise<void> {
   }
   await openExternal(GEMINI_WEB_URL);
 }
+
+/** Reads a solution the user copied from Gemini; null if the clipboard is blocked or holds our own prompt. */
+export async function readCopiedSolution(card: ReviewCard): Promise<string | null> {
+  try {
+    const text = (await navigator.clipboard.readText()).trim();
+    return text && text !== buildSolvePrompt(card).trim() ? text : null;
+  } catch {
+    return null;
+  }
+}

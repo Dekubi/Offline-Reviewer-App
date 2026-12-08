@@ -9,3 +9,21 @@ export function downloadJson(data: unknown, fileName: string): void {
   a.remove();
   URL.revokeObjectURL(url);
 }
+
+/**
+ * Shares a JSON file: the system share sheet on Android (Messenger, Drive, …),
+ * a normal file download on desktop/web. Android WebView ignores blob downloads.
+ */
+export async function shareJson(data: unknown, fileName: string, title: string): Promise<void> {
+  const { Capacitor } = await import('@capacitor/core');
+  if (!Capacitor.isNativePlatform()) return downloadJson(data, fileName);
+  const { Filesystem, Directory, Encoding } = await import('@capacitor/filesystem');
+  const { Share } = await import('@capacitor/share');
+  const { uri } = await Filesystem.writeFile({
+    path: fileName,
+    data: JSON.stringify(data),
+    directory: Directory.Cache,
+    encoding: Encoding.UTF8,
+  });
+  await Share.share({ title, files: [uri] });
+}

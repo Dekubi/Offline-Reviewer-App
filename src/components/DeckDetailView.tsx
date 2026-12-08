@@ -15,7 +15,7 @@ import {
 } from 'lucide-react';
 import { createEmptyCard, type Deck, type ReviewCard } from '../types';
 import { exportBackupBundle } from '../db/storage';
-import { downloadJson } from '../lib/download';
+import { shareJson } from '../lib/download';
 import { canSolve, checkAgainstKey, loadSolverSettings, solveCard } from '../lib/solver';
 
 interface DeckDetailViewProps {
@@ -75,9 +75,13 @@ export const DeckDetailView: React.FC<DeckDetailViewProps> = ({
   };
 
   const handleExportDeck = async () => {
-    const bundle = await exportBackupBundle([deck.id]);
-    downloadJson(bundle, `${deck.name.replace(/[^\w -]+/g, '').trim() || 'deck'}.reviewer.json`);
-    onNotify('Deck exported with its solutions. Classmates can import it from the Import tab.');
+    try {
+      const bundle = await exportBackupBundle([deck.id]);
+      await shareJson(bundle, `${deck.name.replace(/[^\w -]+/g, '').trim() || 'deck'}.reviewer.json`, deck.name);
+      onNotify('Deck shared with its solutions. Classmates import it from the Import tab.');
+    } catch (err) {
+      onNotify(`Share failed: ${err instanceof Error ? err.message : String(err)}`);
+    }
   };
 
   const [query, setQuery] = useState('');
@@ -171,7 +175,7 @@ export const DeckDetailView: React.FC<DeckDetailViewProps> = ({
             </button>
           )}
           <button className="btn" onClick={() => void handleExportDeck()}>
-            <Share2 size={15} /> Export deck
+            <Share2 size={15} /> Share deck
           </button>
         </div>
       </div>

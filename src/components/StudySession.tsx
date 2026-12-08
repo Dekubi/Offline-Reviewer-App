@@ -8,10 +8,11 @@ import {
   RotateCcw,
   Shuffle,
   ExternalLink,
+  ClipboardPaste,
   XCircle,
   ZoomIn,
 } from 'lucide-react';
-import { askGeminiWeb } from '../lib/solver';
+import { askGeminiWeb, checkAgainstKey, readCopiedSolution } from '../lib/solver';
 import type { ChoiceOption, Deck, ReviewCard } from '../types';
 
 interface StudySessionProps {
@@ -20,6 +21,7 @@ interface StudySessionProps {
   initialMode: 'quiz' | 'flashcard';
   onRecordResult: (cardId: string, isCorrect: boolean) => Promise<void>;
   onToggleBookmark: (card: ReviewCard) => Promise<void>;
+  onSaveCard: (card: ReviewCard) => Promise<void>;
   onExit: () => void;
 }
 
@@ -38,6 +40,7 @@ export const StudySession: React.FC<StudySessionProps> = ({
   initialMode,
   onRecordResult,
   onToggleBookmark,
+  onSaveCard,
   onExit,
 }) => {
   const [mode, setMode] = useState<'quiz' | 'flashcard'>(initialMode);
@@ -48,6 +51,9 @@ export const StudySession: React.FC<StudySessionProps> = ({
   const [index, setIndex] = useState(0);
   const [selectedChoiceId, setSelectedChoiceId] = useState<string | null>(null);
   const [revealed, setRevealed] = useState(false);
+  // Solutions pasted during this session (the queue holds copies of the cards).
+  const [pasted, setPasted] = useState<Record<string, Pick<ReviewCard, 'solution' | 'solutionCheck'>>>({});
+  const [askedGemini, setAskedGemini] = useState(false);
   const [correctCount, setCorrectCount] = useState(0);
   const [missedIds, setMissedIds] = useState<string[]>([]);
   const [finished, setFinished] = useState(false);
@@ -390,22 +396,46 @@ export const StudySession: React.FC<StudySessionProps> = ({
               </div>
             )}
 
-            {currentCard.solution ? (
+            {(() => {
+              const sol = { ...currentCard, ...pasted[currentCard.id] };
+              const savePasted = async () => {
+                // Clipboard read is blocked in some WebViews: fall back to a paste box.
+                const text = (await readCopiedSolution(currentCard)) ?? window.prompt('Paste the solution from Gemini:')?.trim();
+                if (!text) return;
+                const patch = { solution: text, solutionCheck: checkAgainstKey(currentCard, text) };
+                await onSaveCard({ ...currentCard, ...patch, updatedAt: Date.now() });
+                setPasted((p) => ({ ...p, [currentCard.id]: patch }));
+              };
+              return sol.solution ? (
               <div style={{ marginTop: 14 }}>
                 <div className="field-label" style={{ color: 'var(--accent)' }}>
                   Step-by-step Solution{' '}
-                  {currentCard.solutionCheck === 'match' && <span className="pill pill-green">✓ matches answer key</span>}
-                  {currentCard.solutionCheck === 'mismatch' && (
+                  {sol.solutionCheck === 'match' && <span className="pill pill-green">✓ matches answer key</span>}
+                  {sol.solutionCheck === 'mismatch' && (
                     <span className="pill" style={{ color: '#f59e0b' }}>⚠ disagrees with answer key, double-check</span>
                   )}
                 </div>
-                <div style={{ whiteSpace: 'pre-wrap', lineHeight: 1.5, fontSize: 14 }}>{currentCard.solution}</div>
+                <div style={{ whiteSpace: 'pre-wrap', lineHeight: 1.5, fontSize: 14 }}>{sol.solution}</div>
               </div>
             ) : (
-              <button className="btn btn-sm" style={{ marginTop: 12 }} onClick={() => askGeminiWeb(currentCard).catch(() => {})}>
-                <ExternalLink size={13} /> Ask Gemini for a solution (question copied)
-              </button>
-            )}
+              <div className="row" style={{ marginTop: 12 }}>
+                <button
+                  className="btn btn-sm"
+                  onClick={() => {
+                    setAskedGemini(true);
+                    askGeminiWeb(currentCard).catch(() => {});
+                  }}
+                >
+                  <ExternalLink size={13} /> Ask Gemini for a solution (question copied)
+                </button>
+                {askedGemini && (
+                  <button className="btn btn-primary btn-sm" onClick={() => void savePasted()}>
+                    <ClipboardPaste size={13} /> Save copied solution
+                  </button>
+                )}
+              </div>
+              );
+            })()}
           </div>
         )}
 

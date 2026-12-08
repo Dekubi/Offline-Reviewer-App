@@ -1,8 +1,8 @@
 import React, { useState } from 'react';
-import { Check, Crop, ExternalLink, Plus, Sparkles, Trash2, X } from 'lucide-react';
+import { Check, ClipboardPaste, Crop, ExternalLink, Plus, Sparkles, Trash2, X } from 'lucide-react';
 import { makeId, type ChoiceOption, type CropTargetSlot, type ReviewCard } from '../types';
 import { ImageCropStudio } from './ImageCropStudio';
-import { askGeminiWeb, checkAgainstKey, loadSolverSettings, solveCard } from '../lib/solver';
+import { askGeminiWeb, checkAgainstKey, loadSolverSettings, readCopiedSolution, solveCard } from '../lib/solver';
 
 interface CardEditorModalProps {
   card: ReviewCard;
@@ -41,7 +41,15 @@ export const CardEditorModal: React.FC<CardEditorModalProps> = ({
     }
   };
 
+  const [askedGemini, setAskedGemini] = useState(false);
+  const handlePasteSolution = async () => {
+    const text = await readCopiedSolution(draft());
+    if (text) setSolution(text);
+    else onNotify('Copy the answer in Gemini first, or long-press the box below and Paste.');
+  };
+
   const handleAskGemini = async () => {
+    setAskedGemini(true);
     try {
       await askGeminiWeb(draft());
       onNotify('Question copied. Paste it into Gemini, then paste the solution here.');
@@ -283,6 +291,13 @@ export const CardEditorModal: React.FC<CardEditorModalProps> = ({
                 <div className="row">
                   <button type="button" className="btn btn-sm" onClick={() => void handleAskGemini()}>
                     <ExternalLink size={14} /> Ask Gemini
+                  </button>
+                  <button
+                    type="button"
+                    className={`btn btn-sm ${askedGemini ? 'btn-primary' : ''}`}
+                    onClick={() => void handlePasteSolution()}
+                  >
+                    <ClipboardPaste size={14} /> Paste solution
                   </button>
                   {solverReady && (
                     <button type="button" className="btn btn-sky btn-sm" disabled={solving} onClick={() => void handleAutoSolve()}>

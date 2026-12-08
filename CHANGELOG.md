@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.1.2 (2026-12-08)
+
+- **Share deck** opens the phone's share sheet (Messenger, Drive, …) on Android; backups too. On PC it saves a file.
+- **Paste solution from Gemini**: after Ask Gemini, one tap saves the copied solution (with a paste box fallback).
+- **Get a free key** button and a one-time tip to set up your own free Gemini key for Auto-solve.
+- Importing shared deck files from chat apps no longer greys them out in the file picker.
+- **Fixed:** cards with two or more choices marked correct. A highlight bleeding into the next line no longer counts; if a card still has several marked, none is marked so you can set it.
+- **Fixed:** questions merged into the previous one when the PDF put the next question number at the end of an answer line (recovers missing questions and their answer keys).
+
 ## 0.1.1 (2026-12-08)
 
 - **Step-by-step solutions** on every card, saved with the deck so shared decks include them.

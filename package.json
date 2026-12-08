@@ -1,7 +1,7 @@
 {
   "name": "offline-reviewer-app",
   "private": true,
-  "version": "0.1.1",
+  "version": "0.1.2",
   "type": "module",
   "scripts": {
     "dev": "vite",
@@ -17,6 +17,8 @@
   "dependencies": {
     "@capacitor/android": "^6.2.1",
     "@capacitor/core": "^6.2.1",
+    "@capacitor/filesystem": "^6.0.4",
+    "@capacitor/share": "^6.0.4",
     "@tauri-apps/api": "^2.13.0",
     "idb": "^8.0.2",
     "jszip": "^3.10.1",

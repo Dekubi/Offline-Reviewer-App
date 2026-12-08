@@ -22,8 +22,9 @@ async fn ollama_chat(body: String) -> Result<String, String> {
 /// pages are allowed, so the webview cannot launch arbitrary URLs or programs.
 #[tauri::command]
 fn open_link(url: String) -> Result<(), String> {
-    const ALLOWED: [&str; 2] = [
+    const ALLOWED: [&str; 3] = [
         "https://gemini.google.com/",
+        "https://aistudio.google.com/",
         "https://github.com/Dekubi/Offline-Reviewer-App/",
     ];
     if !ALLOWED.iter().any(|p| url.starts_with(p))

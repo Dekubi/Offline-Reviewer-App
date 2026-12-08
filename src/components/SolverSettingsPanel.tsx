@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { loadSolverSettings, saveSolverSettings, type SolverSettings } from '../lib/solver';
-import { isTauri } from '../lib/openExternal';
+import { isTauri, openExternal } from '../lib/openExternal';
 
 /** Settings for the optional Auto-solve button (Ollama on this PC or the user's own Gemini API key). */
 export const SolverSettingsPanel: React.FC = () => {
@@ -48,8 +48,11 @@ export const SolverSettingsPanel: React.FC = () => {
       </div>
       {s.provider === 'gemini' && (
         <p style={{ margin: '12px 0 0', fontSize: 12, color: 'var(--text-muted)' }}>
-          Get a free key at aistudio.google.com with your Google account. Questions you solve are sent to Google;
-          the key is stored only on this device.
+          Free key from Google AI Studio (sign in with any Google account, then &quot;Create API key&quot;). It uses your own
+          free quota. Questions you solve are sent to Google; the key is stored only on this device.{' '}
+          <button className="btn btn-sm" onClick={() => void openExternal('https://aistudio.google.com/apikey')}>
+            Get a free key
+          </button>
         </p>
       )}
     </div>

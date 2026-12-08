@@ -1,6 +1,6 @@
 [package]
 name = "offline-reviewer-app"
-version = "0.1.1"
+version = "0.1.2"
 description = "Offline School Reviewer with Smart Image Auto-Crop and PDF Importer"
 authors = ["Dekubi"]
 edition = "2021"

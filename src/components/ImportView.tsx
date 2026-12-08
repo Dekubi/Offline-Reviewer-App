@@ -9,7 +9,7 @@ import {
   Upload,
 } from 'lucide-react';
 import { exportBackupBundle, importBackupBundle } from '../db/storage';
-import { downloadJson } from '../lib/download';
+import { shareJson } from '../lib/download';
 import { SolverSettingsPanel } from './SolverSettingsPanel';
 import {
   importFilesOffline,
@@ -62,7 +62,7 @@ export const ImportView: React.FC<ImportViewProps> = ({
   const handleExportBackup = async () => {
     try {
       const bundle = await exportBackupBundle();
-      downloadJson(bundle, `offline-reviewer-backup-${new Date().toISOString().slice(0, 10)}.reviewer.json`);
+      await shareJson(bundle, `offline-reviewer-backup-${new Date().toISOString().slice(0, 10)}.reviewer.json`, 'Offline Reviewer backup');
       onNotify(`Exported ${bundle.decks.length} decks & ${bundle.cards.length} cards!`);
     } catch (err) {
       onNotify(`Export failed: ${err instanceof Error ? err.message : 'Unknown error'}`);
@@ -211,7 +211,8 @@ export const ImportView: React.FC<ImportViewProps> = ({
           <input
             ref={backupInputRef}
             type="file"
-            accept=".json,.reviewer.json,application/json"
+            // Shared files from chat apps often arrive as octet-stream; the content is validated on import.
+            accept=".json,application/json,application/octet-stream"
             style={{ display: 'none' }}
             onChange={(e) => {
               const f = e.target.files?.[0];

@@ -33,6 +33,7 @@ import { StudySession } from './components/StudySession';
 import { CardEditorModal } from './components/CardEditorModal';
 import { checkForUpdate, type UpdateInfo } from './lib/update';
 import { openExternal } from './lib/openExternal';
+import { loadSolverSettings } from './lib/solver';
 
 type TabId = 'decks' | 'crop' | 'import';
 
@@ -56,6 +57,13 @@ export const App: React.FC = () => {
   const [toast, setToast] = useState<string | null>(null);
 
   const [update, setUpdate] = useState<UpdateInfo | null>(null);
+  const [showSolverTip, setShowSolverTip] = useState(
+    () => loadSolverSettings().provider === 'none' && !localStorage.getItem('offline-reviewer.solverTipDismissed')
+  );
+  const dismissSolverTip = () => {
+    localStorage.setItem('offline-reviewer.solverTipDismissed', '1');
+    setShowSolverTip(false);
+  };
   useEffect(() => {
     checkForUpdate().then(setUpdate).catch(() => {}); // offline or rate-limited: just skip
   }, []);
@@ -246,6 +254,7 @@ export const App: React.FC = () => {
             initialMode={activeStudy.mode}
             onRecordResult={handleRecordAttempt}
             onToggleBookmark={handleToggleBookmark}
+            onSaveCard={handleSaveCard}
             onExit={() => setActiveStudy(null)}
           />
         ) : tab === 'crop' ? (
@@ -305,6 +314,15 @@ export const App: React.FC = () => {
               </div>
             </div>
 
+            {showSolverTip && (
+              <div className="card-panel row update-banner">
+                <span>Want step-by-step solutions automatically? Add your own free Gemini key in Import → AI Solver.</span>
+                <button className="btn btn-primary btn-sm" onClick={() => { dismissSolverTip(); setTab('import'); }}>
+                  Set up
+                </button>
+                <button className="btn btn-sm" onClick={dismissSolverTip}>Not now</button>
+              </div>
+            )}
             {decks.length > 0 && (
               <div style={{ position: 'relative', maxWidth: 420, marginBottom: 18 }}>
                 <Search

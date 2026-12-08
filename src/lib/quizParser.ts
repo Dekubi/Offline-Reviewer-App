@@ -33,7 +33,7 @@ export interface ParsePdfResult {
   mode: 'mcq' | 'study-sheet';
 }
 
-const QUESTION_START_RE = /^(?:(?:Question|Q\.?)\s*(\d+)(?:\s*[:.)-]|\s*$)|(\d{1,3})\s*[.)]\s+(.*))$/i;
+const QUESTION_START_RE = /^(?:(?:Question|Q\.?)\s*(\d+)(?:\s*[:.)-]|\s*$)|(\d{1,3})\s*[.)](?:\s+(.*)|\s*$))$/i;
 const CHOICE_START_RE = /^([a-eA-E])\s*[.)]\s*(.*)$/;
 const ANSWER_LINE_RE = /^(?:Answer|Ans\.?|Correct\s*Answer)\s*[:\-]\s*(.+)$/i;
 const POINTS_LINE_RE = /^\d+(?:\.\d+)?\s*\/\s*\d+(?:\.\d+)?\s*pts?$/i;
@@ -54,6 +54,22 @@ function isBoilerplateLine(text: string): boolean {
   if (CANVAS_BOILERPLATE_RE.test(text)) return true;
   if (/^Page\s+\d+(?:\s+of\s+\d+)?$/i.test(text)) return true;
   return false;
+}
+
+/**
+ * Some PDFs put the next question's number at the end of the previous choice line
+ * ("D. Causal system 27."), which merges two questions. Split it off, unless that
+ * number also starts its own line later on the page.
+ */
+export function splitGluedQuestionNumbers(lines: ExtractedLine[]): ExtractedLine[] {
+  const texts = lines.map((l) => cleanLineText(l.text));
+  return lines.flatMap((line, i) => {
+    const m = texts[i].match(/^(.*\S)\s+((?:\d{1,3}\.\s*)+)$/);
+    if (!m || !CHOICE_START_RE.test(m[1])) return [line];
+    const last = m[2].trim().split(/\.\s*/).filter(Boolean).pop()!;
+    const startsLater = texts.slice(i + 1).some((t) => new RegExp(`^${last}\s*[.)]\s`).test(t));
+    return startsLater ? [{ ...line, text: m[1] }] : [{ ...line, text: m[1] }, { ...line, text: `${last}.`, isHighlighted: false, highlightColor: undefined }];
+  });
 }
 
 interface ActiveQuestion {
@@ -119,7 +135,7 @@ export function parseExtractedPagesToCards(
   };
 
   for (const page of pages) {
-    const sortedLines = [...page.lines].sort((a, b) => a.y0 - b.y0 || a.x0 - b.x0);
+    const sortedLines = splitGluedQuestionNumbers([...page.lines].sort((a, b) => a.y0 - b.y0 || a.x0 - b.x0));
 
     for (let i = 0; i < sortedLines.length; i++) {
       const line = sortedLines[i];
@@ -330,6 +346,8 @@ export function parseExtractedPagesToCards(
       imageDataUrl: c.imageDataUrl,
       isCorrect: c.isCorrect,
     }));
+    // Ambiguous key (more than one choice marked): a missing key is fixable, a wrong one misleads.
+    if (card.choices.filter((c) => c.isCorrect).length > 1) card.choices.forEach((c) => (c.isCorrect = false));
     const correctChoice = card.choices.find((c) => c.isCorrect);
     if (q.answerNotes.length > 0) {
       card.answerText = q.answerNotes.join('\n');
