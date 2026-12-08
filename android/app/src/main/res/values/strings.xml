@@ -1,0 +1,7 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">Offline Reviewer</string>
+    <string name="title_activity_main">Offline Reviewer</string>
+    <string name="package_name">com.dekubi.offlinereviewer</string>
+    <string name="custom_url_scheme">com.dekubi.offlinereviewer</string>
+</resources>
